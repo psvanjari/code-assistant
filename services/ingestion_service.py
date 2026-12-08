@@ -21,13 +21,20 @@ def ingest_folder(folder_path, client: Neo4jClient):
     """
     Ingest every .py file under `folder_path` into the graph.
 
+    Pass 1 — create File, Class, Function nodes and DEFINED_IN edges.
+    Pass 2 — resolve CALLS edges across all functions (requires all nodes
+             to exist first, hence the two passes).
+
     Returns
     -------
     dict
         {
-            "files_processed": int,     # files successfully parsed + written
-            "files_failed": int,        # files that raised during parsing/writing
-            "definitions_written": int, # total Function+Class nodes touched
+            "files_processed":    int,
+            "files_failed":       int,
+            "definitions_written": int,
+            "calls_created":      int,     # CALLS edges successfully created
+            "calls_unresolved":   int,     # calls that couldn't be resolved to a Function node
+            "unresolved_samples": list,    # first few (caller, callee_name) pairs for diagnostics
         }
     """
     folder = Path(folder_path)
@@ -37,43 +44,32 @@ def ingest_folder(folder_path, client: Neo4jClient):
     files_processed = 0
     files_failed = 0
     definitions_written = 0
+    all_functions = []  # keep every Function dict for pass-2 resolution
 
-    # rglob("*") walks the folder tree recursively; filter to .py
+    # ---------- Pass 1: create nodes ----------
     for py_file in folder.rglob("*.py"):
         try:
             file_path_str = str(py_file)
-
-            # 1. Create the File node first — DEFINED_IN edges will point at it
             client.create_file(file_path_str, language="python")
-
-            # 2. Parse the file
             definitions = parse_file(py_file)
 
-            # 3. For each definition: create its node, then link it to the File
             for d in definitions:
                 if d["kind"] == "Class":
                     client.create_class(
-                        name=d["name"],
-                        file_path=d["file_path"],
-                        start_line=d["start_line"],
-                        end_line=d["end_line"],
+                        name=d["name"], file_path=d["file_path"],
+                        start_line=d["start_line"], end_line=d["end_line"],
                     )
                 else:  # Function
                     client.create_function(
-                        name=d["name"],
-                        file_path=d["file_path"],
-                        start_line=d["start_line"],
-                        end_line=d["end_line"],
-                        is_method=d["is_method"],
-                        class_name=d["class_name"],
+                        name=d["name"], file_path=d["file_path"],
+                        start_line=d["start_line"], end_line=d["end_line"],
+                        is_method=d["is_method"], class_name=d["class_name"],
                     )
+                    all_functions.append(d)  # remember for pass 2
 
                 client.link_defined_in(
-                    kind=d["kind"],
-                    name=d["name"],
-                    file_path=d["file_path"],
-                    start_line=d["start_line"],
-                    file_node_path=file_path_str,
+                    kind=d["kind"], name=d["name"], file_path=d["file_path"],
+                    start_line=d["start_line"], file_node_path=file_path_str,
                 )
                 definitions_written += 1
 
@@ -84,8 +80,52 @@ def ingest_folder(folder_path, client: Neo4jClient):
             files_failed += 1
             print(f"  FAIL {py_file}: {type(e).__name__}: {e}")
 
+    # ---------- Pass 2: resolve CALLS edges ----------
+    # Build lookup: name -> [list of function dicts with that name]
+    name_to_funcs = {}
+    for fd in all_functions:
+        name_to_funcs.setdefault(fd["name"], []).append(fd)
+
+    calls_created = 0
+    calls_unresolved = 0
+    unresolved_samples = []
+
+    for caller in all_functions:
+        for callee_name in caller.get("calls", []):
+            candidates = name_to_funcs.get(callee_name, [])
+
+            # Resolution heuristic (ADR-001 §2 Decision 4)
+            target = None
+            if not candidates:
+                # No Function with this name at all (builtin, class, external, library)
+                target = None
+            else:
+                same_file = [c for c in candidates if c["file_path"] == caller["file_path"]]
+                if same_file:
+                    target = same_file[0]
+                elif len(candidates) == 1:
+                    target = candidates[0]
+                else:
+                    # Ambiguous — multiple matches, no same-file preference
+                    target = None
+
+            if target is None or target is caller:
+                calls_unresolved += 1
+                if len(unresolved_samples) < 10:
+                    unresolved_samples.append((caller["name"], callee_name))
+                continue
+
+            client.create_calls_edge(
+                caller_name=caller["name"], caller_file=caller["file_path"], caller_start=caller["start_line"],
+                callee_name=target["name"], callee_file=target["file_path"], callee_start=target["start_line"],
+            )
+            calls_created += 1
+
     return {
         "files_processed": files_processed,
         "files_failed": files_failed,
         "definitions_written": definitions_written,
+        "calls_created": calls_created,
+        "calls_unresolved": calls_unresolved,
+        "unresolved_samples": unresolved_samples,
     }

@@ -41,6 +41,10 @@ def main():
     print(f"Files processed : {summary['files_processed']}")
     print(f"Files failed    : {summary['files_failed']}")
     print(f"Definitions     : {summary['definitions_written']}")
+    print(f"CALLS edges     : {summary['calls_created']}")
+    print(f"Calls unresolved: {summary['calls_unresolved']}")
+    if summary["unresolved_samples"]:
+        print(f"  Sample unresolved: {summary['unresolved_samples']}")
     print("=" * 50)
 
 

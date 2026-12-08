@@ -29,6 +29,42 @@ def _name_of(node, source_bytes):
     name_node = node.child_by_field_name("name")
     return source_bytes[name_node.start_byte:name_node.end_byte].decode("utf-8")
 
+def _text(node, source_bytes):
+    """Return the raw source text of a node."""
+    return source_bytes[node.start_byte:node.end_byte].decode("utf-8")
+
+def _extract_calls_from_body(func_node, source_bytes):
+    """
+    Walk a function_definition node's body and return a set of called names.
+
+    Handles two AST shapes:
+      - call with function=identifier       → direct call:  add(a, b)
+      - call with function=attribute         → method call:   obj.compute(x)
+
+    Recurses into nested blocks (if/for/while/try) but NOT into nested
+    function or class definitions — calls inside a nested def are that
+    nested def's calls, not ours.
+    """
+    calls = set()
+
+    def recurse(node, is_root=False):
+        if not is_root and node.type in ("function_definition", "class_definition"):
+            return
+        if node.type == "call":
+            fn = node.child_by_field_name("function")
+            if fn is not None:
+                if fn.type == "identifier":
+                    calls.add(_text(fn, source_bytes))
+                elif fn.type == "attribute":
+                    attr = fn.child_by_field_name("attribute")
+                    if attr is not None:
+                        calls.add(_text(attr, source_bytes))
+        for child in node.children:
+            recurse(child, is_root=False)
+
+    recurse(func_node, is_root=True)
+    return sorted(calls)
+
 
 def _walk(node, source_bytes, file_path, enclosing_class, results):
     """
@@ -53,6 +89,7 @@ def _walk(node, source_bytes, file_path, enclosing_class, results):
 
     if node.type == "function_definition":
         name = _name_of(node, source_bytes)
+        calls = _extract_calls_from_body(node, source_bytes)
         results.append({
             "kind": "Function",
             "name": name,
@@ -61,6 +98,7 @@ def _walk(node, source_bytes, file_path, enclosing_class, results):
             "end_line": node.end_point[0] + 1,
             "is_method": enclosing_class is not None,
             "class_name": enclosing_class,
+            "calls": calls, 
         })
         # Recurse into the function body, but reset enclosing_class:
         # a function defined inside a function is NOT a method.

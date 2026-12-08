@@ -97,6 +97,20 @@ class Neo4jClient:
                 start_line=start_line, file_node_path=file_node_path,
             )
 
+    def create_calls_edge(self, caller_name, caller_file, caller_start,
+                          callee_name, callee_file, callee_start):
+        """Create a (a:Function)-[:CALLS]->(b:Function) edge."""
+        with self._driver.session() as session:
+            session.run(
+                """
+                MATCH (a:Function {name: $caller_name, file_path: $caller_file, start_line: $caller_start})
+                MATCH (b:Function {name: $callee_name, file_path: $callee_file, start_line: $callee_start})
+                MERGE (a)-[:CALLS]->(b)
+                """,
+                caller_name=caller_name, caller_file=caller_file, caller_start=caller_start,
+                callee_name=callee_name, callee_file=callee_file, callee_start=callee_start,
+            )
+
     def count_nodes(self):
         with self._driver.session() as session:
             result = session.run("MATCH (n) RETURN count(n) AS c")
