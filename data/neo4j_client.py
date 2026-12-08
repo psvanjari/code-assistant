@@ -111,6 +111,77 @@ class Neo4jClient:
                 callee_name=callee_name, callee_file=callee_file, callee_start=callee_start,
             )
 
+    def get_all_function_names(self):
+        """Return a set of all Function names in the graph."""
+        with self._driver.session() as session:
+            result = session.run("MATCH (f:Function) RETURN DISTINCT f.name AS name")
+            return {r["name"] for r in result}
+
+    def get_callers_of_function(self, name, max_hops=2):
+        """
+        Return Function nodes that transitively call `name` within `max_hops`.
+        Each item includes a `distance` field (1 = direct caller).
+        """
+        with self._driver.session() as session:
+            result = session.run(
+                """
+                MATCH (target:Function {name: $name})<-[:CALLS*1..%d]-(caller:Function)
+                RETURN DISTINCT caller.name AS name,
+                                caller.file_path AS file_path,
+                                caller.start_line AS start_line,
+                                caller.end_line AS end_line,
+                                length(shortestPath((target)<-[:CALLS*]-(caller))) AS distance
+                ORDER BY distance
+                """ % max_hops,
+                name=name,
+            )
+            return [dict(r) for r in result]
+
+    def get_callees_of_function(self, name, max_hops=2):
+        """Symmetric to get_callers_of_function — functions that `name` calls."""
+        with self._driver.session() as session:
+            result = session.run(
+                """
+                MATCH (target:Function {name: $name})-[:CALLS*1..%d]->(callee:Function)
+                RETURN DISTINCT callee.name AS name,
+                                callee.file_path AS file_path,
+                                callee.start_line AS start_line,
+                                callee.end_line AS end_line,
+                                length(shortestPath((target)-[:CALLS*]->(callee))) AS distance
+                ORDER BY distance
+                """ % max_hops,
+                name=name,
+            )
+            return [dict(r) for r in result]
+
+    def get_function_details(self, name, file_path=None):
+        """Return full metadata for a function, optionally disambiguated by file."""
+        with self._driver.session() as session:
+            if file_path:
+                result = session.run(
+                    """
+                    MATCH (f:Function {name: $name, file_path: $file_path})
+                    RETURN f.name AS name, f.file_path AS file_path,
+                           f.start_line AS start_line, f.end_line AS end_line,
+                           f.class_name AS class_name
+                    LIMIT 1
+                    """,
+                    name=name, file_path=file_path,
+                )
+            else:
+                result = session.run(
+                    """
+                    MATCH (f:Function {name: $name})
+                    RETURN f.name AS name, f.file_path AS file_path,
+                           f.start_line AS start_line, f.end_line AS end_line,
+                           f.class_name AS class_name
+                    LIMIT 1
+                    """,
+                    name=name,
+                )
+            record = result.single()
+            return dict(record) if record else None
+
 
     def create_imports_edge(self, source_file_path, target_file_path):
         """
