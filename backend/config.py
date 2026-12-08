@@ -7,10 +7,11 @@ secrets and settings out of the source code.
 """
 
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 # Load variables from .env into os.environ
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent / ".env")
 
 # Gemini
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
