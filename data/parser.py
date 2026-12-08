@@ -1,14 +1,14 @@
 """
-Tree-sitter parser for Python source files.
+Tree-sitter parser for Python and Java source files.
 
-Reads a .py file and returns a list of Class and Function definitions,
+Reads a source file and returns a list of Class and Function definitions,
 each with the properties required by the graph schema (ADR-001 §2 Decision 3).
 
-A single file produces a list of dicts like:
+Public API (unchanged from Phase 2.3):
+    parse_file(path)      -> list[dict]   (dispatches by extension)
+    extract_imports(path) -> list[str]    (dispatches by extension)
 
-    {"kind": "Class",    "name": "Calculator", "file_path": "...", "start_line": 9, "end_line": 16}
-    {"kind": "Function", "name": "compute",    "file_path": "...", "start_line": 13, "end_line": 16,
-     "is_method": True,  "class_name": "Calculator"}
+Supported extensions: .py, .java
 
 This module has NO dependencies on Neo4j, ChromaDB, or Gemini.
 It only knows how to read a file and return its structure.
@@ -16,35 +16,72 @@ It only knows how to read a file and return its structure.
 
 from pathlib import Path
 import tree_sitter_python as tspython
+import tree_sitter_java as tsjava
 from tree_sitter import Language, Parser
 
-# Load the Python grammar ONCE at module import time.
-# Building it per-call would be slow.
-PY_LANGUAGE = Language(tspython.language())
-_parser = Parser(PY_LANGUAGE)
 
+# Load grammars ONCE at module import time.
+_PY_LANGUAGE = Language(tspython.language())
+_JAVA_LANGUAGE = Language(tsjava.language())
+_PY_PARSER = Parser(_PY_LANGUAGE)
+_JAVA_PARSER = Parser(_JAVA_LANGUAGE)
+
+
+# ============================================================
+# Shared helpers
+# ============================================================
 
 def _name_of(node, source_bytes):
     """Extract the identifier name from a definition node."""
     name_node = node.child_by_field_name("name")
     return source_bytes[name_node.start_byte:name_node.end_byte].decode("utf-8")
 
+
 def _text(node, source_bytes):
     """Return the raw source text of a node."""
     return source_bytes[node.start_byte:node.end_byte].decode("utf-8")
 
-def _extract_calls_from_body(func_node, source_bytes):
-    """
-    Walk a function_definition node's body and return a set of called names.
 
-    Handles two AST shapes:
-      - call with function=identifier       → direct call:  add(a, b)
-      - call with function=attribute         → method call:   obj.compute(x)
+# ============================================================
+# Python
+# ============================================================
 
-    Recurses into nested blocks (if/for/while/try) but NOT into nested
-    function or class definitions — calls inside a nested def are that
-    nested def's calls, not ours.
-    """
+def _walk_python(node, source_bytes, file_path, enclosing_class, results):
+    if node.type == "class_definition":
+        name = _name_of(node, source_bytes)
+        results.append({
+            "kind": "Class",
+            "name": name,
+            "file_path": file_path,
+            "start_line": node.start_point[0] + 1,
+            "end_line": node.end_point[0] + 1,
+        })
+        for child in node.children:
+            _walk_python(child, source_bytes, file_path, name, results)
+        return
+
+    if node.type == "function_definition":
+        name = _name_of(node, source_bytes)
+        calls = _extract_python_calls(node, source_bytes)
+        results.append({
+            "kind": "Function",
+            "name": name,
+            "file_path": file_path,
+            "start_line": node.start_point[0] + 1,
+            "end_line": node.end_point[0] + 1,
+            "is_method": enclosing_class is not None,
+            "class_name": enclosing_class,
+            "calls": calls,
+        })
+        for child in node.children:
+            _walk_python(child, source_bytes, file_path, None, results)
+        return
+
+    for child in node.children:
+        _walk_python(child, source_bytes, file_path, enclosing_class, results)
+
+
+def _extract_python_calls(func_node, source_bytes):
     calls = set()
 
     def recurse(node, is_root=False):
@@ -66,30 +103,65 @@ def _extract_calls_from_body(func_node, source_bytes):
     return sorted(calls)
 
 
-def _walk(node, source_bytes, file_path, enclosing_class, results):
-    """
-    Recursively walk the AST, appending Class and Function entries to results.
+def _parse_python_file(path):
+    source_bytes = path.read_bytes()
+    tree = _PY_PARSER.parse(source_bytes)
+    results = []
+    _walk_python(tree.root_node, source_bytes, str(path), None, results)
+    return results
 
-    enclosing_class: the name of the nearest enclosing class, or None.
-                     Used to set is_method / class_name on functions.
-    """
-    if node.type == "class_definition":
+
+def _extract_python_imports(path):
+    source_bytes = path.read_bytes()
+    tree = _PY_PARSER.parse(source_bytes)
+    modules = []
+
+    def recurse(node):
+        if node.type == "import_statement":
+            for child in node.children:
+                if child.type == "dotted_name":
+                    modules.append(_text(child, source_bytes))
+                elif child.type == "aliased_import":
+                    for subchild in child.children:
+                        if subchild.type == "dotted_name":
+                            modules.append(_text(subchild, source_bytes))
+                            break
+        elif node.type == "import_from_statement":
+            module_node = node.child_by_field_name("module_name")
+            if module_node is not None:
+                modules.append(_text(module_node, source_bytes))
+        for child in node.children:
+            recurse(child)
+
+    recurse(tree.root_node)
+    return sorted({m.lstrip(".") for m in modules if m})
+
+
+# ============================================================
+# Java
+# ============================================================
+
+_JAVA_CLASS_TYPES = ("class_declaration", "interface_declaration", "enum_declaration")
+_JAVA_FUNCTION_TYPES = ("method_declaration", "constructor_declaration")
+
+
+def _walk_java(node, source_bytes, file_path, enclosing_class, results):
+    if node.type in _JAVA_CLASS_TYPES:
         name = _name_of(node, source_bytes)
         results.append({
             "kind": "Class",
             "name": name,
             "file_path": file_path,
-            "start_line": node.start_point[0] + 1,   # tree-sitter lines are 0-indexed
+            "start_line": node.start_point[0] + 1,
             "end_line": node.end_point[0] + 1,
         })
-        # Recurse into the class body, carrying down the new enclosing class name.
         for child in node.children:
-            _walk(child, source_bytes, file_path, name, results)
+            _walk_java(child, source_bytes, file_path, name, results)
         return
 
-    if node.type == "function_definition":
+    if node.type in _JAVA_FUNCTION_TYPES:
         name = _name_of(node, source_bytes)
-        calls = _extract_calls_from_body(node, source_bytes)
+        calls = _extract_java_calls(node, source_bytes)
         results.append({
             "kind": "Function",
             "name": name,
@@ -98,85 +170,83 @@ def _walk(node, source_bytes, file_path, enclosing_class, results):
             "end_line": node.end_point[0] + 1,
             "is_method": enclosing_class is not None,
             "class_name": enclosing_class,
-            "calls": calls, 
+            "calls": calls,
         })
-        # Recurse into the function body, but reset enclosing_class:
-        # a function defined inside a function is NOT a method.
         for child in node.children:
-            _walk(child, source_bytes, file_path, None, results)
+            _walk_java(child, source_bytes, file_path, enclosing_class, results)
         return
 
-    # Not a class or function node — keep walking, preserving enclosing_class.
     for child in node.children:
-        _walk(child, source_bytes, file_path, enclosing_class, results)
+        _walk_java(child, source_bytes, file_path, enclosing_class, results)
 
 
-def parse_file(path):
-    """
-    Parse a single .py file and return a list of definitions.
+def _extract_java_calls(method_node, source_bytes):
+    """Extract method names invoked inside a Java method or constructor."""
+    calls = set()
 
-    Parameters
-    ----------
-    path : str | Path
-        Path to a Python source file.
+    def recurse(node, is_root=False):
+        if not is_root and node.type in _JAVA_FUNCTION_TYPES + _JAVA_CLASS_TYPES:
+            return
+        if node.type == "method_invocation":
+            name_node = node.child_by_field_name("name")
+            if name_node is not None:
+                calls.add(_text(name_node, source_bytes))
+        for child in node.children:
+            recurse(child, is_root=False)
 
-    Returns
-    -------
-    list[dict]
-        One dict per Class/Function, in source order.
-    """
-    path = Path(path)
+    recurse(method_node, is_root=True)
+    return sorted(calls)
+
+
+def _parse_java_file(path):
     source_bytes = path.read_bytes()
-    tree = _parser.parse(source_bytes)
-
+    tree = _JAVA_PARSER.parse(source_bytes)
     results = []
-    _walk(tree.root_node, source_bytes, str(path), None, results)
+    _walk_java(tree.root_node, source_bytes, str(path), None, results)
     return results
 
-def extract_imports(path):
-    """
-    Return a sorted list of module names imported by this file.
 
-    Handles both import forms:
-        import os, sys                          →  ["os", "sys"]
-        import numpy as np                      →  ["numpy"]
-        from calculator import Calculator, subtract  →  ["calculator"]
-        from a.b.c import X                     →  ["a.b.c"]
-
-    Relative imports (from . import X, from .foo import y) are returned
-    with their leading dots stripped; the caller is responsible for
-    resolving them against the package structure.
-    """
-    path = Path(path)
+def _extract_java_imports(path):
     source_bytes = path.read_bytes()
-    tree = _parser.parse(source_bytes)
-
+    tree = _JAVA_PARSER.parse(source_bytes)
     modules = []
 
     def recurse(node):
-        if node.type == "import_statement":
-            # Each child is either dotted_name (import os)
-            # or aliased_import (import numpy as np)
+        if node.type == "import_declaration":
             for child in node.children:
-                if child.type == "dotted_name":
+                if child.type in ("scoped_identifier", "identifier"):
                     modules.append(_text(child, source_bytes))
-                elif child.type == "aliased_import":
-                    # first dotted_name child is the module; the rest is "as name"
-                    for subchild in child.children:
-                        if subchild.type == "dotted_name":
-                            modules.append(_text(subchild, source_bytes))
-                            break
-
-        elif node.type == "import_from_statement":
-            # field name "module_name" carries the "from X" part
-            module_node = node.child_by_field_name("module_name")
-            if module_node is not None:
-                modules.append(_text(module_node, source_bytes))
-
+                    break
         for child in node.children:
             recurse(child)
 
     recurse(tree.root_node)
+    return sorted({m for m in modules if m})
 
-    # Deduplicate and strip leading dots from relative imports
-    return sorted({m.lstrip(".") for m in modules if m})
+
+# ============================================================
+# Public API — dispatches by file extension
+# ============================================================
+
+def parse_file(path):
+    """Parse a .py or .java file. Raises ValueError for other extensions."""
+    path = Path(path)
+    ext = path.suffix.lower()
+    if ext == ".py":
+        return _parse_python_file(path)
+    elif ext == ".java":
+        return _parse_java_file(path)
+    else:
+        raise ValueError(f"Unsupported file extension: {ext} ({path})")
+
+
+def extract_imports(path):
+    """Return a sorted list of imported module names. Raises for unsupported extensions."""
+    path = Path(path)
+    ext = path.suffix.lower()
+    if ext == ".py":
+        return _extract_python_imports(path)
+    elif ext == ".java":
+        return _extract_java_imports(path)
+    else:
+        raise ValueError(f"Unsupported file extension: {ext} ({path})")

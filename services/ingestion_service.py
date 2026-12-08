@@ -29,6 +29,15 @@ def build_description(d):
     parts.append(f"in {d['file_path']} lines {d['start_line']}-{d['end_line']}")
     return ". ".join(parts) + "."
 
+def _language_of(path):
+    """Map file extension to language string, or None if unsupported."""
+    ext = Path(path).suffix.lower()
+    if ext == ".py":
+        return "python"
+    if ext == ".java":
+        return "java"
+    return None
+
 
 def ingest_folder(folder_path, neo4j: Neo4jClient, chroma: ChromaClient, gemini: GeminiClient):
     """
@@ -57,11 +66,14 @@ def ingest_folder(folder_path, neo4j: Neo4jClient, chroma: ChromaClient, gemini:
     chroma_items = []    # keep every Class/Function entry for Chroma
 
     # ---------- Pass 1: create nodes + collect Chroma entries ----------
-    for py_file in folder.rglob("*.py"):
+    for src_file in folder.rglob("*"):
+        lang = _language_of(src_file)
+        if lang is None:
+            continue
         try:
-            file_path_str = str(py_file)
-            neo4j.create_file(file_path_str, language="python")
-            definitions = parse_file(py_file)
+            file_path_str = str(src_file)
+            neo4j.create_file(file_path_str, language=lang)
+            definitions = parse_file(src_file)
 
             for d in definitions:
                 if d["kind"] == "Class":
@@ -118,26 +130,39 @@ def ingest_folder(folder_path, neo4j: Neo4jClient, chroma: ChromaClient, gemini:
             print(f"  WARN: Chroma population failed: {type(e).__name__}: {e}")
 
     # ---------- Pass 2: resolve IMPORTS edges ----------
-    # Build map: module_name (file stem) -> file_path
+    # Build map: file stem -> path, for ALL supported files
     module_map = {}
-    for py_file in folder.rglob("*.py"):
-        module_map[py_file.stem] = str(py_file)
+    for src_file in folder.rglob("*"):
+        if _language_of(src_file) is not None:
+            module_map[src_file.stem] = str(src_file)
 
     imports_created = 0
     imports_unresolved = 0
     imports_unresolved_samples = []
 
-    for py_file in folder.rglob("*.py"):
-        file_path_str = str(py_file)
+    for src_file in folder.rglob("*"):
+        if _language_of(src_file) is None:
+            continue
+        file_path_str = str(src_file)
         try:
-            for imported_name in extract_imports(py_file):
-                base_module = imported_name.split(".")[0]
-                if base_module in module_map:
-                    target_path = module_map[base_module]
-                    if target_path != file_path_str:  # skip self-imports
-                        neo4j.create_imports_edge(file_path_str, target_path)
-                        imports_created += 1
+            for imported_name in extract_imports(src_file):
+                if src_file.suffix.lower() == ".py":
+                    # Python: first segment (top-level package)
+                    candidates = [imported_name.split(".")[0]]
                 else:
+                    # Java: last segment (class name, matches file stem by convention)
+                    candidates = [imported_name.split(".")[-1]]
+
+                resolved = False
+                for cand in candidates:
+                    if cand in module_map:
+                        target_path = module_map[cand]
+                        if target_path != file_path_str:
+                            neo4j.create_imports_edge(file_path_str, target_path)
+                            imports_created += 1
+                            resolved = True
+                            break
+                if not resolved:
                     imports_unresolved += 1
                     if len(imports_unresolved_samples) < 10:
                         imports_unresolved_samples.append((file_path_str, imported_name))
