@@ -19,7 +19,7 @@ from data.chroma_client import ChromaClient
 from data.gemini_client import GeminiClient
 
 from api.routes import ask as ask_route
-
+from api.routes import impact as impact_route
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -57,7 +57,7 @@ app.add_middleware(
 
 # Mount routers
 app.include_router(ask_route.router, tags=["qa"])
-
+app.include_router(impact_route.router, tags=["impact"])
 
 @app.get("/health", tags=["meta"])
 def health():

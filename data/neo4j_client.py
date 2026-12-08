@@ -153,6 +153,31 @@ class Neo4jClient:
                 name=name,
             )
             return [dict(r) for r in result]
+        
+    def get_impact_of_function(self, function_name, max_hops=3):
+        """
+        Return all functions that transitively call `function_name` within
+        `max_hops` — i.e., functions whose behaviour could be affected if
+        `function_name` is modified.
+
+        This is the core query of the change-impact feature (ADR §2 Decision 3):
+        a reverse CALLS traversal from the target function outward.
+        """
+        with self._driver.session() as session:
+            result = session.run(
+                """
+                MATCH (target:Function {name: $name})<-[:CALLS*1..%d]-(affected:Function)
+                RETURN DISTINCT affected.name AS name,
+                                affected.file_path AS file_path,
+                                affected.start_line AS start_line,
+                                affected.end_line AS end_line,
+                                affected.class_name AS class_name,
+                                length(shortestPath((target)<-[:CALLS*]-(affected))) AS distance
+                ORDER BY distance, affected.name
+                """ % max_hops,
+                name=function_name,
+            )
+            return [dict(r) for r in result]
 
     def get_function_details(self, name, file_path=None):
         """Return full metadata for a function, optionally disambiguated by file."""

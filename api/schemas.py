@@ -35,3 +35,32 @@ class AskResponse(BaseModel):
     sources: list[SourceRef]
     latency_ms: int
     error: str | None = None
+
+class ImpactRequest(BaseModel):
+    function_name: str = Field(
+        ...,
+        min_length=1,
+        description="Name of the function whose change-impact is being analysed.",
+        examples=["add"],
+    )
+    max_hops: int = Field(
+        3,
+        ge=1,
+        le=10,
+        description="Traversal depth (1 = direct callers only).",
+    )
+
+
+class ImpactedFunction(BaseModel):
+    name: str
+    file_path: str
+    start_line: int
+    end_line: int
+    class_name: str | None = None
+    distance: int
+
+
+class ImpactResponse(BaseModel):
+    function_name: str
+    affected: list[ImpactedFunction]
+    count: int
