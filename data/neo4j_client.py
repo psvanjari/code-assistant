@@ -45,6 +45,58 @@ class Neo4jClient:
             )
             return result.single()["node_id"]
 
+    def create_file(self, path, language):
+        """Create (or merge) a File node. Returns its elementId."""
+        with self._driver.session() as session:
+            result = session.run(
+                """
+                MERGE (f:File {path: $path})
+                SET f.language = $language
+                RETURN elementId(f) AS node_id
+                """,
+                path=path, language=language,
+            )
+            return result.single()["node_id"]
+
+    def create_class(self, name, file_path, start_line, end_line):
+        """Create (or merge) a Class node. Returns its elementId."""
+        with self._driver.session() as session:
+            result = session.run(
+                """
+                MERGE (c:Class {
+                    name: $name,
+                    file_path: $file_path,
+                    start_line: $start_line
+                })
+                SET c.end_line = $end_line
+                RETURN elementId(c) AS node_id
+                """,
+                name=name, file_path=file_path,
+                start_line=start_line, end_line=end_line,
+            )
+            return result.single()["node_id"]
+
+    def link_defined_in(self, kind, name, file_path, start_line, file_node_path):
+        """
+        Create a (:Function|:Class)-[:DEFINED_IN]->(:File) edge.
+
+        `kind` must be "Function" or "Class". Using a whitelist keeps the
+        label safe to interpolate — never interpolate user-supplied strings.
+        """
+        if kind not in ("Function", "Class"):
+            raise ValueError(f"Unsupported kind: {kind}")
+
+        with self._driver.session() as session:
+            session.run(
+                f"""
+                MATCH (c:{kind} {{name: $name, file_path: $file_path, start_line: $start_line}})
+                MATCH (f:File {{path: $file_node_path}})
+                MERGE (c)-[:DEFINED_IN]->(f)
+                """,
+                name=name, file_path=file_path,
+                start_line=start_line, file_node_path=file_node_path,
+            )
+
     def count_nodes(self):
         with self._driver.session() as session:
             result = session.run("MATCH (n) RETURN count(n) AS c")
