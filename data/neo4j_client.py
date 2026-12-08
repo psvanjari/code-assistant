@@ -179,6 +179,48 @@ class Neo4jClient:
             )
             return [dict(r) for r in result]
 
+    def get_graph_for_visualization(self, limit=500):
+        """
+        Return all nodes and their edges for Cytoscape.js visualization.
+
+        The `limit` bounds the node count so large repositories don't
+        overwhelm the browser. Edges are filtered to those whose endpoints
+        are both in the returned node set — otherwise Cytoscape would
+        complain about dangling references.
+
+        Returns:
+            (node_records, edge_records) — both are lists of dicts with
+            the raw Neo4j data (elementId, labels, properties).
+        """
+        with self._driver.session() as session:
+            # Fetch nodes up to the limit
+            node_records = list(session.run(
+                """
+                MATCH (n)
+                RETURN elementId(n) AS id, labels(n) AS labels, properties(n) AS props
+                LIMIT $limit
+                """,
+                limit=limit,
+            ))
+            node_ids = [r["id"] for r in node_records]
+
+            if not node_ids:
+                return node_records, []
+
+            # Fetch edges where both endpoints are in the returned node set
+            edge_records = list(session.run(
+                """
+                MATCH (a)-[r]->(b)
+                WHERE elementId(a) IN $ids AND elementId(b) IN $ids
+                RETURN elementId(r) AS id,
+                       elementId(a) AS source,
+                       elementId(b) AS target,
+                       type(r) AS type
+                """,
+                ids=node_ids,
+            ))
+            return node_records, edge_records
+        
     def get_function_details(self, name, file_path=None):
         """Return full metadata for a function, optionally disambiguated by file."""
         with self._driver.session() as session:

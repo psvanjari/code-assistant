@@ -20,6 +20,7 @@ from data.gemini_client import GeminiClient
 
 from api.routes import ask as ask_route
 from api.routes import impact as impact_route
+from api.routes import graph as graph_route
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -49,6 +50,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -58,6 +61,7 @@ app.add_middleware(
 # Mount routers
 app.include_router(ask_route.router, tags=["qa"])
 app.include_router(impact_route.router, tags=["impact"])
+app.include_router(graph_route.router, tags=["graph"])
 
 @app.get("/health", tags=["meta"])
 def health():
