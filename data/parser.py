@@ -132,3 +132,51 @@ def parse_file(path):
     results = []
     _walk(tree.root_node, source_bytes, str(path), None, results)
     return results
+
+def extract_imports(path):
+    """
+    Return a sorted list of module names imported by this file.
+
+    Handles both import forms:
+        import os, sys                          →  ["os", "sys"]
+        import numpy as np                      →  ["numpy"]
+        from calculator import Calculator, subtract  →  ["calculator"]
+        from a.b.c import X                     →  ["a.b.c"]
+
+    Relative imports (from . import X, from .foo import y) are returned
+    with their leading dots stripped; the caller is responsible for
+    resolving them against the package structure.
+    """
+    path = Path(path)
+    source_bytes = path.read_bytes()
+    tree = _parser.parse(source_bytes)
+
+    modules = []
+
+    def recurse(node):
+        if node.type == "import_statement":
+            # Each child is either dotted_name (import os)
+            # or aliased_import (import numpy as np)
+            for child in node.children:
+                if child.type == "dotted_name":
+                    modules.append(_text(child, source_bytes))
+                elif child.type == "aliased_import":
+                    # first dotted_name child is the module; the rest is "as name"
+                    for subchild in child.children:
+                        if subchild.type == "dotted_name":
+                            modules.append(_text(subchild, source_bytes))
+                            break
+
+        elif node.type == "import_from_statement":
+            # field name "module_name" carries the "from X" part
+            module_node = node.child_by_field_name("module_name")
+            if module_node is not None:
+                modules.append(_text(module_node, source_bytes))
+
+        for child in node.children:
+            recurse(child)
+
+    recurse(tree.root_node)
+
+    # Deduplicate and strip leading dots from relative imports
+    return sorted({m.lstrip(".") for m in modules if m})

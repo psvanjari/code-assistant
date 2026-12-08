@@ -43,6 +43,10 @@ def main():
     print(f"Definitions     : {summary['definitions_written']}")
     print(f"CALLS edges     : {summary['calls_created']}")
     print(f"Calls unresolved: {summary['calls_unresolved']}")
+    print(f"IMPORTS edges   : {summary['imports_created']}")
+    print(f"Imports unresolved: {summary['imports_unresolved']}")
+    if summary["imports_unresolved_samples"]:
+        print(f"  Sample unresolved imports: {summary['imports_unresolved_samples']}")
     if summary["unresolved_samples"]:
         print(f"  Sample unresolved: {summary['unresolved_samples']}")
     print("=" * 50)

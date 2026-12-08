@@ -13,7 +13,7 @@ the data layer. That is the point of the layered architecture.
 """
 
 from pathlib import Path
-from data.parser import parse_file
+from data.parser import parse_file, extract_imports
 from data.neo4j_client import Neo4jClient
 
 
@@ -80,7 +80,34 @@ def ingest_folder(folder_path, client: Neo4jClient):
             files_failed += 1
             print(f"  FAIL {py_file}: {type(e).__name__}: {e}")
 
-    # ---------- Pass 2: resolve CALLS edges ----------
+    # ---------- Pass 2: resolve IMPORTS edges ----------
+    # Build map: module_name (file stem) -> file_path
+    module_map = {}
+    for py_file in folder.rglob("*.py"):
+        module_map[py_file.stem] = str(py_file)
+
+    imports_created = 0
+    imports_unresolved = 0
+    imports_unresolved_samples = []
+
+    for py_file in folder.rglob("*.py"):
+        file_path_str = str(py_file)
+        try:
+            for imported_name in extract_imports(py_file):
+                base_module = imported_name.split(".")[0]
+                if base_module in module_map:
+                    target_path = module_map[base_module]
+                    if target_path != file_path_str:  # skip self-imports
+                        client.create_imports_edge(file_path_str, target_path)
+                        imports_created += 1
+                else:
+                    imports_unresolved += 1
+                    if len(imports_unresolved_samples) < 10:
+                        imports_unresolved_samples.append((file_path_str, imported_name))
+        except Exception as e:
+            print(f"  WARN imports in {file_path_str}: {type(e).__name__}: {e}")
+
+    # ---------- Pass 3: resolve CALLS edges ----------
     # Build lookup: name -> [list of function dicts with that name]
     name_to_funcs = {}
     for fd in all_functions:
@@ -128,4 +155,7 @@ def ingest_folder(folder_path, client: Neo4jClient):
         "calls_created": calls_created,
         "calls_unresolved": calls_unresolved,
         "unresolved_samples": unresolved_samples,
+        "imports_created": imports_created,
+        "imports_unresolved": imports_unresolved,
+        "imports_unresolved_samples": imports_unresolved_samples,
     }

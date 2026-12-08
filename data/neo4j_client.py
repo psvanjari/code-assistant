@@ -111,6 +111,23 @@ class Neo4jClient:
                 callee_name=callee_name, callee_file=callee_file, callee_start=callee_start,
             )
 
+
+    def create_imports_edge(self, source_file_path, target_file_path):
+        """
+        Create a (:File)-[:IMPORTS]->(:File) edge.
+
+        Both file nodes must exist. Called from ingestion pass 2.
+        """
+        with self._driver.session() as session:
+            session.run(
+                """
+                MATCH (src:File {path: $src})
+                MATCH (dst:File {path: $dst})
+                MERGE (src)-[:IMPORTS]->(dst)
+                """,
+                src=source_file_path, dst=target_file_path,
+            )
+
     def count_nodes(self):
         with self._driver.session() as session:
             result = session.run("MATCH (n) RETURN count(n) AS c")
