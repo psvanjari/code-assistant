@@ -28,3 +28,14 @@ if not GEMINI_API_KEY:
 # Gemini model names (used across the project)
 GEMINI_FLASH_MODEL = "gemini-3.5-flash"        # Main workhorse for answers and descriptions
 GEMINI_PRO_MODEL   = "gemini-3.1-pro-preview"  # Optional: for harder reasoning (if you ever need it)
+
+# Neo4j
+NEO4J_URI = os.environ.get("NEO4J_URI")
+NEO4J_USER = os.environ.get("NEO4J_USER")
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD")
+
+if not all([NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD]):
+    raise RuntimeError(
+        "Neo4j credentials are not set. "
+        "Add NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD to .env"
+    )
