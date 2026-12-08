@@ -39,3 +39,11 @@ if not all([NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD]):
         "Neo4j credentials are not set. "
         "Add NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD to .env"
     )
+
+
+# ChromaDB
+CHROMA_PATH = "./chroma_data"
+CHROMA_COLLECTION = "code_entities"
+
+# Gemini embedding model
+GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
