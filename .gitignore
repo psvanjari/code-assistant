@@ -1,0 +1,30 @@
+# ----- Secrets -----
+.env
+*.key
+secrets.json
+
+# ----- Python virtual environment -----
+venv/
+env/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ----- Project-generated data (large, reproducible) -----
+chroma_data/
+*.log
+*.sqlite
+
+# ----- IDE / editor -----
+.vscode/
+.idea/
+*.swp
+
+# ----- OS junk -----
+.DS_Store
+Thumbs.db
+
+# ----- Node (for the frontend, added later) -----
+node_modules/
+frontend/build/
