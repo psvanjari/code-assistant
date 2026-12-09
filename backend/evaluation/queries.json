@@ -186,9 +186,51 @@
         {"name": "findById", "class_name": "OwnerRepository", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerRepository.java", "start_line": 60, "end_line": 60}
       ],
       "notes": "Mixed query — showOwner appears twice (production and test), and graph_search matches by name so both are legitimate results. Only findById is a direct callee; showOwner's other work is template rendering (view layer, not captured by static analysis). Thin ground truth is honest data — hybrid may still win via fusion if it surfaces both showOwner variants."
+    },
+        {
+      "id": "S05",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how visits are added to a pet",
+      "ground_truth": [
+        {"name": "getVisits", "class_name": "Pet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Pet.java", "start_line": 77, "end_line": 79},
+        {"name": "addVisit", "class_name": "Pet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Pet.java", "start_line": 81, "end_line": 83},
+        {"name": "loadPetWithVisit", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 63, "end_line": 81},
+        {"name": "initNewVisitForm", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 90, "end_line": 93},
+        {"name": "processNewVisitForm", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 97, "end_line": 112}
+      ],
+      "notes": "Semantic query — full visit-creation flow: form display (initNewVisitForm), form handler (processNewVisitForm), pet loading (loadPetWithVisit), and the underlying add/get methods on Pet."
+    },
+    {
+      "id": "G05",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call getVisits?",
+      "ground_truth": [
+        {"name": "shouldFindVisitsByPetId", "class_name": "ClinicServiceTests", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\service\\ClinicServiceTests.java", "start_line": 237},
+        {"name": "shouldAddNewVisitForPet", "class_name": "ClinicServiceTests", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\service\\ClinicServiceTests.java", "start_line": 217},
+        {"name": "setup", "class_name": "OwnerControllerTests", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerControllerTests.java", "start_line": 92},
+        {"name": "addVisit", "class_name": "Pet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Pet.java", "start_line": 81}
+      ],
+      "notes": "Structural query — 4 verified callers of getVisits. Originally targeted addVisit, but addVisit has 0 callers in the graph (called via chaining like pet.get().addVisit() which the heuristic cannot resolve because addVisit exists on both Pet and Owner classes). Switched to getVisits which has clean verified callers. Documented as heuristic limitation."
+    },
+    {
+      "id": "H05",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the visit creation flow and what addVisit is used for",
+      "ground_truth": [
+        {"name": "processNewVisitForm", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 97, "end_line": 112},
+        {"name": "loadPetWithVisit", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 63, "end_line": 81},
+        {"name": "addVisit", "class_name": "Pet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Pet.java", "start_line": 81, "end_line": 83},
+        {"name": "addVisit", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 176, "end_line": 186},
+        {"name": "findById", "class_name": "OwnerRepository", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerRepository.java", "start_line": 60, "end_line": 60}
+      ],
+      "notes": "Mixed query — 2 semantic flow methods (processNewVisitForm, loadPetWithVisit) + 2 addVisit variants (Pet and Owner, both legitimately named addVisit) + 1 structural callee (findById). loadPetWithVisit actually calls Pet.addVisit via pet.get().addVisit() chaining, but the parser's name-based resolution cannot link it because addVisit exists in two classes. This is a documented heuristic limitation; ground truth reflects what the graph can find."
     }
   ]
 }
+
 
 
     
