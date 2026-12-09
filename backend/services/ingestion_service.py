@@ -121,14 +121,16 @@ def ingest_folder(folder_path, neo4j: Neo4jClient, chroma: ChromaClient, gemini:
         ids = [item["id"] for item in chroma_items]
         descriptions = [item["description"] for item in chroma_items]
         metadatas = [item["metadata"] for item in chroma_items]
-        try:
-            embeddings = gemini.embed_texts(descriptions)
-            chroma.add_many(ids, descriptions, embeddings, metadatas)
-            chroma_entries = len(ids)
-            print(f"  Chroma: indexed {chroma_entries} entities")
-        except Exception as e:
-            print(f"  WARN: Chroma population failed: {type(e).__name__}: {e}")
-
+    try:
+        embeddings = gemini.embed_texts(descriptions)
+        chroma.add_many(ids, descriptions, embeddings, metadatas)
+        chroma_entries = len(ids)
+        print(f"  Chroma: indexed {chroma_entries} entities")
+    except Exception as e:
+        # Chroma failure means vector and hybrid modes are non-functional.
+        # Not a warning — a real failure that must surface.
+        print(f"  ERROR: Chroma population failed: {type(e).__name__}: {e}")
+        print("  WARNING: Vector search will return no results. Re-run ingestion after fixing the embedding error.")
     # ---------- Pass 2: resolve IMPORTS edges ----------
     # Build map: file stem -> path, for ALL supported files
     module_map = {}
