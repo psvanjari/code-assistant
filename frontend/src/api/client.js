@@ -14,7 +14,7 @@ const BASE_URL = "http://127.0.0.1:8000";
 
 const http = axios.create({
   baseURL: BASE_URL,
-  timeout: 60000, // Gemini can take 20s+ on the free tier
+  timeout: 120000, // Gemini can take 20s+ on the free tier
   headers: { "Content-Type": "application/json" },
 });
 

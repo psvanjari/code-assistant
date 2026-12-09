@@ -1,5 +1,6 @@
 import Chat from "./components/Chat";
 import Impact from "./components/Impact";
+import GraphView from "./components/GraphView";
 import "./App.css";
 
 export default function App() {
@@ -18,10 +19,7 @@ export default function App() {
           <Impact />
         </section>
         <section className="app-column-right">
-          <div className="panel graph-placeholder">
-            <h2>Graph visualization</h2>
-            <p>Coming in Step 4.2d.</p>
-          </div>
+          <GraphView />
         </section>
       </main>
     </div>

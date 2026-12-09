@@ -19,9 +19,15 @@ export default function Chat() {
     try {
       const data = await askQuestion(trimmed);
       setResult(data);
-    } catch (err) {
-      const detail =
-        err?.response?.data?.detail || err?.message || "Request failed";
+      } catch (err) {
+      let detail;
+      if (err?.code === "ECONNABORTED" || err?.message?.includes("timeout")) {
+        detail =
+          "The request timed out. Gemini is likely rate-limited on the free tier. Wait 30 seconds and try again.";
+      } else {
+        detail =
+          err?.response?.data?.detail || err?.message || "Request failed";
+      }
       setError(detail);
     } finally {
       setLoading(false);

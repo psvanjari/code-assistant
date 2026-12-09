@@ -415,3 +415,169 @@ body {
   background: #f8fafc;
   border-left-color: #94a3b8;
 }
+
+/* ---------- Graph ---------- */
+
+.graph-panel {
+  flex: 1;
+  padding: 12px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.graph-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.graph-header h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.graph-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.graph-toggle input {
+  margin: 0;
+}
+
+.graph-refresh {
+  padding: 4px 12px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.graph-refresh:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.graph-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.graph-legend {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 16px;
+  height: 2px;
+}
+
+.graph-canvas {
+  flex: 1;
+  min-height: 300px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fafbfc;
+  position: relative;
+  overflow: hidden;
+}
+
+.graph-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.graph-selected {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.graph-selected-type {
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.type-Function {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.type-Class {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.type-File {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.graph-selected-name {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.graph-selected-loc {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 11px;
+  color: #475569;
+  margin-left: auto;
+}
+
+.graph-deselect {
+  margin-left: 8px;
+  background: none;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.graph-deselect:hover {
+  color: #1a1a1a;
+}
