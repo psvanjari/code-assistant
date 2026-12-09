@@ -1,0 +1,156 @@
+{
+  "repository": "spring-petclinic",
+  "commit": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+  "description": "Evaluation queries for the adaptive hybrid RAG system, divided into semantic, structural, and mixed categories. Ground truth per query lists the expected relevant functions and their file locations.",
+  "queries": [
+    {
+      "id": "S01",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Where is owner lookup by last name handled?",
+      "ground_truth": [
+        {
+  "name": "findByLastNameStartingWith",
+  "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerRepository.java",
+  "start_line": 45,
+  "kind": "Function"
+},
+        {
+          "name": "processFindForm",
+          "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java",
+          "start_line": 94,
+          "kind": "Function"
+        }
+      ],
+      "notes": "Semantic query — no structural keywords. Expected to route to vector mode."
+    },
+    {
+      "id": "G01",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call findById?",
+      "ground_truth": [
+        {"name": "showOwner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 178},
+        {"name": "findPet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 75},
+        {"name": "loadPetWithVisit", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 63}
+      ],
+      "notes": "Structural query — explicit 'calls' keyword. Ground truth is a subset of the 18 known callers (verified via Cypher); keeping it short for tractable scoring."
+    },
+    {
+      "id": "H01",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "What breaks if I modify the findById method and how is it used?",
+      "ground_truth": [
+        {"name": "showOwner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 178},
+        {"name": "findPet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 75},
+        {"name": "loadPetWithVisit", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 63},
+        {"name": "findOwner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 64}
+      ],
+      "notes": "Mixed query — asks both what-breaks (structural) and how-used (semantic). Expected hybrid route."
+    },
+        {
+      "id": "S02",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how pet birth dates are validated",
+      "ground_truth": [
+        {
+          "name": "validate",
+          "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetValidator.java",
+          "start_line": 38,
+          "end_line": 59,
+          "kind": "Function"
+        },
+        {
+          "name": "setBirthDate",
+          "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Pet.java",
+          "start_line": 61,
+          "end_line": 63,
+          "kind": "Function"
+        }
+      ],
+      "notes": "Semantic query — verified against graph, routes to vector mode."
+    },
+        {
+      "id": "G02",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call addPet?",
+      "ground_truth": [
+        {"name": "initCreationForm", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 100, "class_name": "PetController"},
+        {"name": "processCreationForm", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 107, "class_name": "PetController"},
+        {"name": "updatePetDetails", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 186, "class_name": "PetController"},
+        {"name": "shouldInsertPetIntoDatabaseAndGenerateId", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\service\\ClinicServiceTests.java", "start_line": 157, "class_name": "ClinicServiceTests"},
+        {"name": "shouldFailToInsertDuplicatePetNameForSameOwner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\service\\ClinicServiceTests.java", "start_line": 253, "class_name": "ClinicServiceTests"},
+        {"name": "shouldAllowSamePetNameForDifferentOwners", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\service\\ClinicServiceTests.java", "start_line": 279, "class_name": "ClinicServiceTests"},
+        {"name": "george", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerControllerTests.java", "start_line": 73, "class_name": "OwnerControllerTests"},
+        {"name": "addPetAddsPersistedPet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerTests.java", "start_line": 25, "class_name": "OwnerTests"},
+        {"name": "addPetDoesNotAddDuplicatePet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerTests.java", "start_line": 38, "class_name": "OwnerTests"},
+        {"name": "setup", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\PetControllerTests.java", "start_line": 70, "class_name": "PetControllerTests"},
+        {"name": "init", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitControllerTests.java", "start_line": 59, "class_name": "VisitControllerTests"}
+      ],
+      "notes": "Structural query — 11 verified callers (3 production, 8 test). High-cardinality ground truth; recall@5 is inherently capped at 5/11. Graph mode should return all 11; vector mode will likely return 0; hybrid may find 2-4 via fusion."
+    },
+
+        {
+      "id": "H02",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the processCreationForm flow and what it calls",
+      "ground_truth": [
+        {"name": "processCreationForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 77},
+        {"name": "processCreationForm", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 107},
+        {"name": "getId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 39},
+        {"name": "addPet", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 100},
+        {"name": "getBirthDate", "class_name": "Pet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Pet.java", "start_line": 65},
+        {"name": "getName", "class_name": "NamedEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\NamedEntity.java", "start_line": 37},
+        {"name": "isDuplicatePetNameViolation", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 202},
+        {"name": "isNew", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 47}
+      ],
+      "notes": "Mixed query — 2 semantic targets (processCreationForm methods) + 6 structural targets (callees). processCreationForm has 0 callers (Spring reflection), so reverse-impact gives nothing; forward-call gives 6. This exercises genuine vector+graph fusion."
+    },
+
+        {
+      "id": "S03",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how veterinarians and their specialties are retrieved",
+      "ground_truth": [
+        {"name": "getVetList", "class_name": "Vets", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vets.java", "start_line": 35, "end_line": 41},
+        {"name": "findAll", "class_name": "VetRepository", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetRepository.java", "start_line": 44, "end_line": 46},
+        {"name": "showVetList", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 45, "end_line": 54},
+        {"name": "findPaginated", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 65, "end_line": 70}
+      ],
+      "notes": "Semantic query — vet retrieval and specialties. Includes interface method findAll since it's the repository entry point a developer would want to see."
+    },
+    {
+      "id": "G03",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call getVetList?",
+      "ground_truth": [
+        {"name": "showResourcesVetList", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 72, "end_line": 79}
+      ],
+      "notes": "Structural query — single verified caller. Originally tried 'save' and 'findAll' as targets but both are Spring Data JPA interface methods with no Function nodes (runtime-provided), so neither produced CALLS edges. getVetList is an application-defined method with one real caller."
+    },
+    {
+      "id": "H03",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the owner update flow and what processUpdateOwnerForm calls",
+      "ground_truth": [
+        {"name": "initUpdateOwnerForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 148, "end_line": 151},
+        {"name": "processUpdateOwnerForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 153, "end_line": 171},
+        {"name": "getId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 39},
+        {"name": "setId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 43}
+      ],
+      "notes": "Mixed query — 2 semantic targets (update flow methods) + 2 structural callees. Thin ground truth because processUpdateOwnerForm delegates the actual persistence to JPA's save (interface method, no node). Captures the real forward-call footprint."
+    }
+  ]
+}
+
+    
+
+
+
