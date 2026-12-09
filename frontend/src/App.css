@@ -238,3 +238,180 @@ body {
   color: #94a3b8;
   font-size: 13px;
 }
+
+/* ---------- Impact ---------- */
+
+.panel-hint {
+  margin: -8px 0 12px;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.impact-panel {
+  flex: 0 0 auto;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.impact-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.impact-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.impact-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.impact-hops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.impact-hops input {
+  width: 52px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.impact-form button {
+  padding: 8px 18px;
+  background: #1e3a8a;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.impact-form button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.impact-form button:hover:not(:disabled) {
+  background: #1e40af;
+}
+
+.impact-result {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.impact-summary {
+  font-size: 13px;
+  color: #475569;
+  margin: 0 0 10px;
+}
+
+.impact-summary strong {
+  color: #1e3a8a;
+  font-size: 15px;
+}
+
+.impact-summary code,
+.impact-empty code {
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12px;
+  color: #1e3a8a;
+}
+
+.impact-empty {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.impact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.impact-item {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  border-left: 3px solid transparent;
+}
+
+.impact-distance {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.impact-name {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.impact-class {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.impact-loc {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  color: #475569;
+  font-size: 11px;
+  text-align: right;
+}
+
+/* Distance-based colour: d=1 most critical, d=3+ least */
+
+.impact-distance-1 {
+  background: #fef2f2;
+  border-left-color: #dc2626;
+}
+
+.impact-distance-1 .impact-distance {
+  color: #dc2626;
+}
+
+.impact-distance-2 {
+  background: #fffbeb;
+  border-left-color: #d97706;
+}
+
+.impact-distance-2 .impact-distance {
+  color: #d97706;
+}
+
+.impact-distance-3 {
+  background: #f8fafc;
+  border-left-color: #94a3b8;
+}

@@ -1,4 +1,5 @@
 import Chat from "./components/Chat";
+import Impact from "./components/Impact";
 import "./App.css";
 
 export default function App() {
@@ -14,10 +15,9 @@ export default function App() {
       <main className="app-main">
         <section className="app-column-left">
           <Chat />
-          {/* Impact panel goes here in 4.2c */}
+          <Impact />
         </section>
         <section className="app-column-right">
-          {/* Graph panel goes here in 4.2d */}
           <div className="panel graph-placeholder">
             <h2>Graph visualization</h2>
             <p>Coming in Step 4.2d.</p>
