@@ -227,9 +227,48 @@
         {"name": "findById", "class_name": "OwnerRepository", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerRepository.java", "start_line": 60, "end_line": 60}
       ],
       "notes": "Mixed query — 2 semantic flow methods (processNewVisitForm, loadPetWithVisit) + 2 addVisit variants (Pet and Owner, both legitimately named addVisit) + 1 structural callee (findById). loadPetWithVisit actually calls Pet.addVisit via pet.get().addVisit() chaining, but the parser's name-based resolution cannot link it because addVisit exists in two classes. This is a documented heuristic limitation; ground truth reflects what the graph can find."
+    },
+        {
+      "id": "S06",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how a new pet is added to an owner",
+      "ground_truth": [
+        {"name": "addPet", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 100, "end_line": 113},
+        {"name": "processCreationForm", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 107, "end_line": 137},
+        {"name": "populatePetTypes", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 62, "end_line": 65},
+        {"name": "isDuplicatePetNameViolation", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 202, "end_line": 205}
+      ],
+      "notes": "Semantic query — add-pet flow: form setup (populatePetTypes), form handler (processCreationForm), the actual mutation (Owner.addPet), and duplicate validation (isDuplicatePetNameViolation). Candidates came from Cypher filtering PetController/Owner methods containing 'pet' or explicitly addPet/getPet; processCreationForm was added manually because its name doesn't contain 'pet' but it's the actual form handler."
+    },
+    {
+      "id": "G06",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call addPaginationModel?",
+      "ground_truth": [
+        {"name": "processFindForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 94, "end_line": 130},
+        {"name": "showVetList", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 45, "end_line": 54}
+      ],
+      "notes": "Structural query — 2 verified callers. addPaginationModel is defined twice (VetController:56 and OwnerController:132) but the CALLS lookup only found edges to the VetController version. The OwnerController call from processFindForm is unverified at the edge level (may be an ambiguity resolution failure), but processFindForm does call the OwnerController version per source. Ground truth includes both known callers as reported by Cypher."
+    },
+    {
+      "id": "H06",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the owner search flow and what processFindForm calls",
+      "ground_truth": [
+        {"name": "processFindForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 94, "end_line": 130},
+        {"name": "addPaginationModel", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 132, "end_line": 139},
+        {"name": "findPaginatedForOwnersLastName", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 141, "end_line": 146},
+        {"name": "getId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 39},
+        {"name": "getLastName", "class_name": "Person", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\Person.java", "start_line": 49}
+      ],
+      "notes": "Mixed query — richest H-query so far: 1 semantic target (processFindForm), 2 in-file callees (addPaginationModel, findPaginatedForOwnersLastName), 2 cross-file callees (getId, getLastName). Contrasts with H03/H04/H05's thin ground truths; tests whether hybrid fusion can surface all 5 when vector alone would miss the structural callees."
     }
   ]
 }
+
 
 
 
