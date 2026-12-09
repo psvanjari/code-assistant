@@ -32,3 +32,6 @@ dist/
 frontend/dist/
 frontend/node_modules/
 .env.local
+
+# ----- Evaluation repos (cloned, not vendored) -----
+backend/evaluation/repos/
