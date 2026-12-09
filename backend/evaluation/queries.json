@@ -265,9 +265,150 @@
         {"name": "getLastName", "class_name": "Person", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\Person.java", "start_line": 49}
       ],
       "notes": "Mixed query — richest H-query so far: 1 semantic target (processFindForm), 2 in-file callees (addPaginationModel, findPaginatedForOwnersLastName), 2 cross-file callees (getId, getLastName). Contrasts with H03/H04/H05's thin ground truths; tests whether hybrid fusion can surface all 5 when vector alone would miss the structural callees."
+    },
+        {
+      "id": "S07",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how veterinarians and their specialties are managed",
+      "ground_truth": [
+        {"name": "getSpecialties", "class_name": "Vet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vet.java", "start_line": 59, "end_line": 64},
+        {"name": "getSpecialtiesInternal", "class_name": "Vet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vet.java", "start_line": 52, "end_line": 57},
+        {"name": "addSpecialty", "class_name": "Vet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vet.java", "start_line": 70, "end_line": 72},
+        {"name": "getNrOfSpecialties", "class_name": "Vet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vet.java", "start_line": 66, "end_line": 68},
+        {"name": "getVetList", "class_name": "Vets", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vets.java", "start_line": 35, "end_line": 41}
+      ],
+      "notes": "Semantic query — Vet domain specialty management: accessor (getSpecialties), internal backing (getSpecialtiesInternal), mutation (addSpecialty), count (getNrOfSpecialties), and aggregation (getVetList). Excludes constructor and pagination helpers as infrastructure, not domain logic."
+    },
+    {
+      "id": "G07",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call isDuplicatePetNameViolation?",
+      "ground_truth": [
+        {"name": "processCreationForm", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 107, "end_line": 137},
+        {"name": "processUpdateForm", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 144, "end_line": 179}
+      ],
+      "notes": "Structural query — 2 verified callers, both in PetController. Clean same-file caller set that graph mode should surface exhaustively; vector mode likely finds 0-1 of these because neither caller's name mentions validation."
+    },
+    {
+      "id": "H07",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the vet listing flow and what showVetList calls",
+      "ground_truth": [
+        {"name": "showVetList", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 45, "end_line": 54},
+        {"name": "addPaginationModel", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 56, "end_line": 63},
+        {"name": "findPaginated", "class_name": "VetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\VetController.java", "start_line": 65, "end_line": 70}
+      ],
+      "notes": "Mixed query — 1 semantic target (showVetList) + 2 structural callees (both in VetController). showVetList is an HTTP handler; graph captures its forward calls cleanly. Note showVetList does NOT call getVetList directly in the graph — that edge is missing likely due to field-injection resolution issues, a documented heuristic limitation."
+    },
+        {
+      "id": "S08",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain the owner registration form flow",
+      "ground_truth": [
+        {"name": "initCreationForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 72, "end_line": 75},
+        {"name": "setAllowedFields", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 59, "end_line": 62},
+        {"name": "processCreationForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 77, "end_line": 87},
+        {"name": "findOwner", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 64, "end_line": 70}
+      ],
+      "notes": "Semantic query — owner creation: form init (initCreationForm), field config (setAllowedFields), handler (processCreationForm), lookup helper (findOwner). All verified from prior Cypher."
+    },
+    {
+      "id": "S09",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how visit scheduling works for a pet",
+      "ground_truth": [
+        {"name": "loadPetWithVisit", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 63, "end_line": 81},
+        {"name": "minVisitDate", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 83, "end_line": 86},
+        {"name": "initNewVisitForm", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 90, "end_line": 93},
+        {"name": "processNewVisitForm", "class_name": "VisitController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\VisitController.java", "start_line": 97, "end_line": 112}
+      ],
+      "notes": "Semantic query — visit scheduling: pet load helper (loadPetWithVisit), date bound (minVisitDate), form init (initNewVisitForm), handler (processNewVisitForm). All verified."
+    },
+    {
+      "id": "S10",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "How are entities identified and compared for equality?",
+      "ground_truth": [
+        {"name": "getId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 39, "end_line": 41},
+        {"name": "setId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 43, "end_line": 45},
+        {"name": "isNew", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 47, "end_line": 49}
+      ],
+      "notes": "Semantic query — JPA entity identity: getId/setId/isNew on BaseEntity. All verified."
+    },
+    {
+      "id": "G08",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call getSpecialties?",
+      "ground_truth": [
+        {"name": "getVetList", "class_name": "Vets", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vets.java", "start_line": 35, "end_line": 41}
+      ],
+      "notes": "BEST GUESS — verify with Cypher below. Expected: getSpecialties called by getVetList when building sorted vet list. If Cypher returns additional callers (e.g., getSpecialtiesInternal), add them."
+    },
+    {
+      "id": "G09",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call getPets?",
+      "ground_truth": [
+        {"name": "showOwner", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 178, "end_line": 186}
+      ],
+      "notes": "BEST GUESS — verify with Cypher below. Expected: showOwner iterates owner.getPets() for display. May also include initUpdateOwnerForm or addPet."
+    },
+    {
+      "id": "G10",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call setAllowedFields?",
+      "ground_truth": [
+        {"name": "initCreationForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 72, "end_line": 75},
+        {"name": "initUpdateOwnerForm", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 148, "end_line": 151}
+      ],
+      "notes": "BEST GUESS — verify with Cypher below. Expected: setAllowedFields is called from both form-init methods."
+    },
+    {
+      "id": "H08",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the pet update flow and what processUpdateForm calls",
+      "ground_truth": [
+        {"name": "processUpdateForm", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 144, "end_line": 179},
+        {"name": "isDuplicatePetNameViolation", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 202, "end_line": 205},
+        {"name": "getId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 39, "end_line": 41}
+      ],
+      "notes": "PARTIAL — semantic target (processUpdateForm) verified; isDuplicatePetNameViolation verified as its callee (from G07); getId is verified generic. Verify full callee list with Cypher below."
+    },
+    {
+      "id": "H09",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain how vet specialties are aggregated and what getVetList calls",
+      "ground_truth": [
+        {"name": "getVetList", "class_name": "Vets", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vets.java", "start_line": 35, "end_line": 41},
+        {"name": "getSpecialtiesInternal", "class_name": "Vet", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\vet\\Vet.java", "start_line": 52, "end_line": 57}
+      ],
+      "notes": "PARTIAL — semantic target (getVetList) and helper (getSpecialtiesInternal) verified. Verify getVetList's callees with Cypher below."
+    },
+    {
+      "id": "H10",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain how pet validation works and what validate calls",
+      "ground_truth": [
+        {"name": "validate", "class_name": "PetValidator", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetValidator.java", "start_line": 38, "end_line": 59},
+        {"name": "isNew", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 47, "end_line": 49}
+      ],
+      "notes": "PARTIAL — validate and isNew (verified as its callee from G04) present. Verify full callee list of validate with Cypher below."
     }
   ]
 }
+  
 
 
 
