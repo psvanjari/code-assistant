@@ -146,9 +146,50 @@
         {"name": "setId", "class_name": "BaseEntity", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\model\\BaseEntity.java", "start_line": 43}
       ],
       "notes": "Mixed query — 2 semantic targets (update flow methods) + 2 structural callees. Thin ground truth because processUpdateOwnerForm delegates the actual persistence to JPA's save (interface method, no node). Captures the real forward-call footprint."
+    },
+
+        {
+      "id": "S04",
+      "category": "semantic",
+      "expected_mode": "vector",
+      "question": "Explain how pet types are formatted for display",
+      "ground_truth": [
+        {"name": "print", "class_name": "PetTypeFormatter", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetTypeFormatter.java", "start_line": 45, "end_line": 49},
+        {"name": "parse", "class_name": "PetTypeFormatter", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetTypeFormatter.java", "start_line": 51, "end_line": 60},
+        {"name": "findPetTypes", "class_name": "PetTypeRepository", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetTypeRepository.java", "start_line": 36, "end_line": 37}
+      ],
+      "notes": "Semantic query — formatter print/parse methods convert between PetType objects and display strings. findPetTypes populates the dropdown list. Excludes the constructor (line 41-43) as it's infrastructure, not formatting logic."
+    },
+    {
+      "id": "G04",
+      "category": "structural",
+      "expected_mode": "graph",
+      "question": "Which methods call isNew?",
+      "ground_truth": [
+        {"name": "addPet", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 100, "end_line": 113},
+        {"name": "getPet", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 129, "end_line": 139},
+        {"name": "getPet", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 147, "end_line": 157},
+        {"name": "toString", "class_name": "Owner", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\Owner.java", "start_line": 159, "end_line": 169},
+        {"name": "processCreationForm", "class_name": "PetController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetController.java", "start_line": 107, "end_line": 137},
+        {"name": "validate", "class_name": "PetValidator", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\PetValidator.java", "start_line": 38, "end_line": 59}
+      ],
+      "notes": "Structural query — 6 callers including two getPet overloads (same name+class, different line ranges). isNew is a widely-called helper on BaseEntity, making this the richest structural query in the set. Vector-only should find few of these; graph should find all 6."
+    },
+    {
+      "id": "H04",
+      "category": "mixed",
+      "expected_mode": "hybrid",
+      "question": "Explain the showOwner flow and what findById is used for in it",
+      "ground_truth": [
+        {"name": "showOwner", "class_name": "OwnerController", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerController.java", "start_line": 178, "end_line": 186},
+        {"name": "showOwner", "class_name": "OwnerControllerTests", "file_path": "evaluation\\repos\\spring-petclinic\\src\\test\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerControllerTests.java", "start_line": 283, "end_line": 296},
+        {"name": "findById", "class_name": "OwnerRepository", "file_path": "evaluation\\repos\\spring-petclinic\\src\\main\\java\\org\\springframework\\samples\\petclinic\\owner\\OwnerRepository.java", "start_line": 60, "end_line": 60}
+      ],
+      "notes": "Mixed query — showOwner appears twice (production and test), and graph_search matches by name so both are legitimate results. Only findById is a direct callee; showOwner's other work is template rendering (view layer, not captured by static analysis). Thin ground truth is honest data — hybrid may still win via fusion if it surfaces both showOwner variants."
     }
   ]
 }
+
 
     
 
